@@ -116,6 +116,9 @@ class HistoryView extends StatelessWidget {
             return Center(child: Text('Loading'));
           }
           final quizzes= snapshot.data ?? [];
+          if (quizzes.isEmpty) {
+            return const Center(child: Text('No quizzes'));
+          }
           return ListView.builder(
             itemCount: quizzes.length,
             itemBuilder: (context, index) {

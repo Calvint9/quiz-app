@@ -5,11 +5,14 @@ import 'package:quiz/bottom_nav_bar.dart';
 import 'package:quiz/models/quiz_attempt.dart';
 import 'package:quiz/database/quiz_dao.dart';
 import 'dart:async';
+import 'dart:math';
 
 class TakeQuizView extends StatefulWidget {
   final Quiz quiz;
   final QuizDao quizDao;
-  const TakeQuizView({super.key, required this.quiz, required this.quizDao});
+  final Random? random;
+
+  const TakeQuizView({super.key, required this.quiz, required this.quizDao, this.random});
 
   @override
   State<TakeQuizView> createState() => _TakeQuizViewState();
@@ -20,6 +23,7 @@ class _TakeQuizViewState extends State<TakeQuizView> {
   bool finished = false;
   Map<int, String?> selectedAnswers = {};
   late List<List<String>> shuffleAnswers;
+  late List<Question> shuffleQuestions;
   Timer? _timer;
   int? _secondsRemaining;
   late DateTime startTime;
@@ -40,7 +44,10 @@ class _TakeQuizViewState extends State<TakeQuizView> {
   @override
   void initState() {
     super.initState();
-    shuffleAnswers = widget.quiz.questions.map((question) {
+    final randomize = widget.random ?? Random();
+    shuffleQuestions = List.from(widget.quiz.questions);
+    shuffleQuestions.shuffle(randomize);
+    shuffleAnswers = shuffleQuestions.map((question) {
       List<String> answers = List.from(question.incorrectAnswers);
       answers.add(question.answer);
       answers.shuffle();
@@ -65,15 +72,15 @@ class _TakeQuizViewState extends State<TakeQuizView> {
     int numOfCorrect = 0;
     int timeTaken = DateTime.now().difference(startTime).inSeconds;
     bool isCorrect;
-    for(int i = 0; i < widget.quiz.questions.length; i++) {
+    for(int i = 0; i < shuffleQuestions.length; i++) {
       isCorrect = false;
-      if (selectedAnswers[i] == widget.quiz.questions[i].answer) {
+      if (selectedAnswers[i] == shuffleQuestions[i].answer) {
         numOfCorrect++;
         isCorrect = true;
       }
       results.add(
         Result(
-          question: widget.quiz.questions[i].question,
+          question: shuffleQuestions[i].question,
           isCorrect: isCorrect
         )
       );
@@ -82,7 +89,7 @@ class _TakeQuizViewState extends State<TakeQuizView> {
     final attempt = QuizAttempt(
       title: widget.quiz.title,
       score: numOfCorrect,
-      totalQuestions: widget.quiz.questions.length,
+      totalQuestions: shuffleQuestions.length,
       date: DateTime.now().toString(),
       timeTaken: timeTaken,
       results: results
@@ -108,7 +115,7 @@ class _TakeQuizViewState extends State<TakeQuizView> {
   @override
   Widget build(BuildContext context) {
     if (finished){
-      final percentage = (finalScore / widget.quiz.questions.length * 100).toStringAsFixed(2);
+      final percentage = (finalScore / shuffleQuestions.length * 100).toStringAsFixed(2);
       return Scaffold(
         appBar: AppBar(
           title: Text('Results'),
@@ -148,9 +155,9 @@ class _TakeQuizViewState extends State<TakeQuizView> {
           Text('Description: ${widget.quiz.description}'),
           Expanded(
             child: ListView.builder(
-              itemCount: widget.quiz.questions.length,
+              itemCount: shuffleQuestions.length,
               itemBuilder: (context, index) {
-                final item = widget.quiz.questions[index];
+                final item = shuffleQuestions[index];
                 return Card(
                   child: RadioGroup<String> (
                     groupValue: selectedAnswers[index],

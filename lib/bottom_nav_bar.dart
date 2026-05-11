@@ -10,6 +10,7 @@ class BottomNavBar extends StatelessWidget {
     return BottomNavigationBar(
       type: BottomNavigationBarType.fixed,
       currentIndex: currentIndex,
+      backgroundColor: Theme.of(context).colorScheme.inversePrimary,
       onTap: (index) {
         switch(index){
           case 0: context.go('/'); break;
