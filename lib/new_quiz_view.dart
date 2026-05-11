@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
-import 'quiz.dart';
-import 'quiz_data.dart';
+import 'package:quiz/models/quiz.dart';
+import 'package:quiz/bottom_nav_bar.dart';
+import 'package:quiz/database/quiz_dao.dart';
+
 class NewQuizView extends StatefulWidget {
+  final QuizDao quizDao;
   final VoidCallback onQuizCreated;
-  const NewQuizView({super.key, required this.onQuizCreated});
+  const NewQuizView({super.key, required this.quizDao, required this.onQuizCreated});
 
   @override
   State<NewQuizView> createState() => _NewQuizViewState();
@@ -12,7 +15,9 @@ class NewQuizView extends StatefulWidget {
 class _NewQuizViewState extends State<NewQuizView> {
   String title = '';
   String description = '';
+  String timeLimit = '';
   List<Question> questions = [];
+
   final _formKey = GlobalKey<FormState>();
 
   String? validateNotEmpty(String? value){
@@ -63,7 +68,7 @@ class _NewQuizViewState extends State<NewQuizView> {
           ),
           actions: [
             ElevatedButton(
-              onPressed: (){
+              onPressed: () {
                 if (popUpFormKey.currentState!.validate()){
                   setState((){
                     questions.add(Question(
@@ -84,7 +89,7 @@ class _NewQuizViewState extends State<NewQuizView> {
               child: const Text('Add More Questions')
             ),
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 if (qController.text.isNotEmpty && popUpFormKey.currentState!.validate()) {
                   setState((){
                     questions.add(Question(
@@ -99,14 +104,25 @@ class _NewQuizViewState extends State<NewQuizView> {
                   );
                   return;
                 }
-                Quiz createdQuiz = Quiz(
-                    title: title,
-                    description: description,
-                    numOfQuestions: questions.length,
-                    date: DateTime.now(),
-                    questions: questions
+
+                int? timeLimitInt;
+                if (timeLimit.isNotEmpty){
+                  final minutes = double.tryParse(timeLimit);
+                  if (minutes != null){
+                    timeLimitInt = (minutes * 60).toInt();
+                  }
+                }
+
+                final createdQuiz = Quiz(
+                  title: title,
+                  description: description,
+                  numOfQuestions: questions.length,
+                  date: DateTime.now().toString(),
+                  questions: questions,
+                  timeLimit: timeLimitInt
                 );
-                addQuiz(createdQuiz);
+                await widget.quizDao.insertQuiz(createdQuiz);
+
                 Navigator.pop(context);
                 widget.onQuizCreated();
               },
@@ -120,26 +136,35 @@ class _NewQuizViewState extends State<NewQuizView> {
 
   @override
   Widget build(BuildContext context) {
-    return Form(
-      key: _formKey,
-      child: Card(
-        child: Column(
-          children: [
-            TextFormField(decoration: InputDecoration(labelText: 'Title'),
-              onChanged: (x) => title = x, validator: validateNotEmpty),
-            TextFormField(decoration: InputDecoration(labelText: 'Description'),
-              onChanged: (x) => description = x, validator: validateNotEmpty),
-            ElevatedButton(
-              onPressed:() {
-                if (_formKey.currentState!.validate()){
-                  _addQuestionPopup();
-                }
-              },
-              child: const Text('Next')
-            )
-          ]
+    return Scaffold(
+      appBar: AppBar(
+          title: Text('Create New Quiz'),
+          backgroundColor: Theme.of(context).colorScheme.inversePrimary
+      ),
+      body: Form(
+        key: _formKey,
+        child: Card(
+          child: Column(
+            children: [
+              TextFormField(decoration: InputDecoration(labelText: 'Title'),
+                onChanged: (x) => title = x, validator: validateNotEmpty),
+              TextFormField(decoration: InputDecoration(labelText: 'Description'),
+                onChanged: (x) => description = x, validator: validateNotEmpty),
+              TextFormField(decoration: InputDecoration(labelText: 'Time Limit (Minutes) (Optional)'),
+                onChanged: (x) => timeLimit = x),
+              ElevatedButton(
+                onPressed:() {
+                  if (_formKey.currentState!.validate()){
+                    _addQuestionPopup();
+                  }
+                },
+                child: const Text('Next')
+              )
+            ]
+          )
         )
-      )
+      ),
+      bottomNavigationBar: BottomNavBar(currentIndex: 1)
     );
   }
 }
