@@ -3,13 +3,16 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i3;
-import 'dart:math' as _i6;
+import 'dart:async' as _i4;
+import 'dart:math' as _i7;
 
+import 'package:cloud_firestore/cloud_firestore.dart' as _i9;
+import 'package:firebase_auth/firebase_auth.dart' as _i2;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:quiz/database/quiz_dao.dart' as _i2;
-import 'package:quiz/models/quiz.dart' as _i4;
-import 'package:quiz/models/quiz_attempt.dart' as _i5;
+import 'package:quiz/database/quiz_dao.dart' as _i3;
+import 'package:quiz/models/quiz.dart' as _i5;
+import 'package:quiz/models/quiz_attempt.dart' as _i6;
+import 'package:quiz/services/user_service.dart' as _i8;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -24,60 +27,71 @@ import 'package:quiz/models/quiz_attempt.dart' as _i5;
 // ignore_for_file: camel_case_types
 // ignore_for_file: subtype_of_sealed_class
 
+class _FakeUserCredential_0 extends _i1.SmartFake
+    implements _i2.UserCredential {
+  _FakeUserCredential_0(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
 /// A class which mocks [QuizDao].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockQuizDao extends _i1.Mock implements _i2.QuizDao {
+class MockQuizDao extends _i1.Mock implements _i3.QuizDao {
   MockQuizDao() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Future<List<_i4.Quiz>> findAllQuizzes() => (super.noSuchMethod(
+  _i4.Future<List<_i5.Quiz>> findAllQuizzes() => (super.noSuchMethod(
         Invocation.method(
           #findAllQuizzes,
           [],
         ),
-        returnValue: _i3.Future<List<_i4.Quiz>>.value(<_i4.Quiz>[]),
-      ) as _i3.Future<List<_i4.Quiz>>);
+        returnValue: _i4.Future<List<_i5.Quiz>>.value(<_i5.Quiz>[]),
+      ) as _i4.Future<List<_i5.Quiz>>);
 
   @override
-  _i3.Future<void> insertQuiz(_i4.Quiz? quiz) => (super.noSuchMethod(
+  _i4.Future<void> insertQuiz(_i5.Quiz? quiz) => (super.noSuchMethod(
         Invocation.method(
           #insertQuiz,
           [quiz],
         ),
-        returnValue: _i3.Future<void>.value(),
-        returnValueForMissingStub: _i3.Future<void>.value(),
-      ) as _i3.Future<void>);
+        returnValue: _i4.Future<void>.value(),
+        returnValueForMissingStub: _i4.Future<void>.value(),
+      ) as _i4.Future<void>);
 
   @override
-  _i3.Future<List<_i5.QuizAttempt>> findAttemptsByQuizTitle(String? title) =>
+  _i4.Future<List<_i6.QuizAttempt>> findAttemptsByQuizTitle(String? title) =>
       (super.noSuchMethod(
         Invocation.method(
           #findAttemptsByQuizTitle,
           [title],
         ),
         returnValue:
-            _i3.Future<List<_i5.QuizAttempt>>.value(<_i5.QuizAttempt>[]),
-      ) as _i3.Future<List<_i5.QuizAttempt>>);
+            _i4.Future<List<_i6.QuizAttempt>>.value(<_i6.QuizAttempt>[]),
+      ) as _i4.Future<List<_i6.QuizAttempt>>);
 
   @override
-  _i3.Future<void> insertAttempt(_i5.QuizAttempt? attempt) =>
+  _i4.Future<void> insertAttempt(_i6.QuizAttempt? attempt) =>
       (super.noSuchMethod(
         Invocation.method(
           #insertAttempt,
           [attempt],
         ),
-        returnValue: _i3.Future<void>.value(),
-        returnValueForMissingStub: _i3.Future<void>.value(),
-      ) as _i3.Future<void>);
+        returnValue: _i4.Future<void>.value(),
+        returnValueForMissingStub: _i4.Future<void>.value(),
+      ) as _i4.Future<void>);
 }
 
 /// A class which mocks [Random].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockRandom extends _i1.Mock implements _i6.Random {
+class MockRandom extends _i1.Mock implements _i7.Random {
   MockRandom() {
     _i1.throwOnMissingStub(this);
   }
@@ -108,4 +122,166 @@ class MockRandom extends _i1.Mock implements _i6.Random {
         ),
         returnValue: false,
       ) as bool);
+}
+
+/// A class which mocks [UserService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockUserService extends _i1.Mock implements _i8.UserService {
+  MockUserService() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i4.Stream<_i2.User?> get authStateChanges => (super.noSuchMethod(
+        Invocation.getter(#authStateChanges),
+        returnValue: _i4.Stream<_i2.User?>.empty(),
+      ) as _i4.Stream<_i2.User?>);
+
+  @override
+  _i4.Future<_i2.UserCredential> signUp(
+    String? email,
+    String? password,
+    String? username,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #signUp,
+          [
+            email,
+            password,
+            username,
+          ],
+        ),
+        returnValue: _i4.Future<_i2.UserCredential>.value(_FakeUserCredential_0(
+          this,
+          Invocation.method(
+            #signUp,
+            [
+              email,
+              password,
+              username,
+            ],
+          ),
+        )),
+      ) as _i4.Future<_i2.UserCredential>);
+
+  @override
+  _i4.Future<_i2.UserCredential> signIn(
+    String? email,
+    String? password,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #signIn,
+          [
+            email,
+            password,
+          ],
+        ),
+        returnValue: _i4.Future<_i2.UserCredential>.value(_FakeUserCredential_0(
+          this,
+          Invocation.method(
+            #signIn,
+            [
+              email,
+              password,
+            ],
+          ),
+        )),
+      ) as _i4.Future<_i2.UserCredential>);
+
+  @override
+  _i4.Future<void> signOut() => (super.noSuchMethod(
+        Invocation.method(
+          #signOut,
+          [],
+        ),
+        returnValue: _i4.Future<void>.value(),
+        returnValueForMissingStub: _i4.Future<void>.value(),
+      ) as _i4.Future<void>);
+
+  @override
+  _i4.Future<void> publishQuizToCloud(Map<String, dynamic>? quizData) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #publishQuizToCloud,
+          [quizData],
+        ),
+        returnValue: _i4.Future<void>.value(),
+        returnValueForMissingStub: _i4.Future<void>.value(),
+      ) as _i4.Future<void>);
+
+  @override
+  _i4.Stream<_i9.QuerySnapshot<Map<String, dynamic>>> getPublicQuizzes() =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getPublicQuizzes,
+          [],
+        ),
+        returnValue:
+            _i4.Stream<_i9.QuerySnapshot<Map<String, dynamic>>>.empty(),
+      ) as _i4.Stream<_i9.QuerySnapshot<Map<String, dynamic>>>);
+
+  @override
+  _i4.Future<void> recordCloudAttemptAndRating(
+    String? quizId,
+    int? score,
+    double? rating,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #recordCloudAttemptAndRating,
+          [
+            quizId,
+            score,
+            rating,
+          ],
+        ),
+        returnValue: _i4.Future<void>.value(),
+        returnValueForMissingStub: _i4.Future<void>.value(),
+      ) as _i4.Future<void>);
+
+  @override
+  _i4.Stream<_i9.QuerySnapshot<Map<String, dynamic>>> getMyPublishedStats() =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getMyPublishedStats,
+          [],
+        ),
+        returnValue:
+            _i4.Stream<_i9.QuerySnapshot<Map<String, dynamic>>>.empty(),
+      ) as _i4.Stream<_i9.QuerySnapshot<Map<String, dynamic>>>);
+
+  @override
+  _i4.Future<bool> isEmailTaken(
+    String? email,
+    String? uid,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #isEmailTaken,
+          [
+            email,
+            uid,
+          ],
+        ),
+        returnValue: _i4.Future<bool>.value(false),
+      ) as _i4.Future<bool>);
+
+  @override
+  _i4.Future<bool> isUsernameTaken(
+    String? username,
+    String? uid,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #isUsernameTaken,
+          [
+            username,
+            uid,
+          ],
+        ),
+        returnValue: _i4.Future<bool>.value(false),
+      ) as _i4.Future<bool>);
 }

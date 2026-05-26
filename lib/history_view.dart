@@ -3,10 +3,13 @@ import 'package:quiz/bottom_nav_bar.dart';
 import 'package:quiz/database/quiz_dao.dart';
 import 'package:quiz/models/quiz.dart';
 import 'package:quiz/models/quiz_attempt.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class HistoryView extends StatelessWidget {
   final QuizDao quizDao;
-  const HistoryView({super.key, required this.quizDao});
+  final FirebaseFirestore firestore;
+  HistoryView({super.key, required this.quizDao, FirebaseFirestore? firestore})
+      : firestore = firestore ?? FirebaseFirestore.instance;
 
   String _format(int secs) {
     int mins = secs ~/ 60;
@@ -16,6 +19,42 @@ class HistoryView extends StatelessWidget {
       secString = '0$seconds';
     }
     return '$mins:$secString';
+  }
+
+  Future<List<Quiz>> _loadAllCombinedQuizzes() async {
+    final localQuizzesFuture = quizDao.findAllQuizzes();
+    final cloudQuizzesFuture = firestore.collection('quizzes').get();
+
+    final results = await Future.wait([localQuizzesFuture, cloudQuizzesFuture]);
+
+    final List<Quiz> localList = results[0] as List<Quiz>;
+    final QuerySnapshot<Map<String, dynamic>> cloudSnapshot = results[1] as QuerySnapshot<Map<String, dynamic>>;
+
+    final List<Quiz> cloudList = cloudSnapshot.docs
+        .map((doc) => Quiz.fromFirestore(doc.id, doc.data())).toList();
+
+    final Map<String, Quiz> uniqueQuizzes = {};
+    for (var quiz in localList) {
+      uniqueQuizzes[quiz.title] = quiz;
+    }
+    for (var quiz in cloudList) {
+      uniqueQuizzes[quiz.title] = quiz;
+    }
+    final combinedList = uniqueQuizzes.values.toList();
+    final List<Quiz> quizzesWithAttempts = [];
+    for (var quiz in combinedList) {
+      final attempts = await quizDao.findAttemptsByQuizTitle(quiz.title);
+      if (attempts.isNotEmpty) {
+        quizzesWithAttempts.add(quiz);
+      }
+    }
+
+    quizzesWithAttempts.sort((a, b) {
+      final dateA = DateTime.tryParse(a.date) ?? DateTime.now();
+      final dateB = DateTime.tryParse(b.date) ?? DateTime.now();
+      return dateB.compareTo(dateA);
+    });
+    return quizzesWithAttempts;
   }
 
   void _showDetails(BuildContext context, QuizAttempt attempt) {
@@ -72,7 +111,7 @@ class HistoryView extends StatelessWidget {
                   itemCount: attempts.length,
                   itemBuilder: (context, index) {
                     final attempt = attempts[index];
-                    final date = DateTime.parse(attempt.date);
+                    final date = DateTime.tryParse(attempt.date) ?? DateTime.now();
                     final scorePercent = (attempt.score / attempt.totalQuestions * 100).toStringAsFixed(2);
                     return Card(
                       child: ListTile(
@@ -110,7 +149,7 @@ class HistoryView extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
       ),
       body: FutureBuilder<List<Quiz>>(
-        future: quizDao.findAllQuizzes(),
+        future: _loadAllCombinedQuizzes(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return Center(child: Text('Loading'));
@@ -123,7 +162,7 @@ class HistoryView extends StatelessWidget {
             itemCount: quizzes.length,
             itemBuilder: (context, index) {
               final quiz = quizzes[index];
-              final date = DateTime.parse(quiz.date);
+              final date = DateTime.tryParse(quiz.date) ?? DateTime.now();
               return Card(
                 color: Theme.of(context).colorScheme.inversePrimary,
                 child: ListTile(

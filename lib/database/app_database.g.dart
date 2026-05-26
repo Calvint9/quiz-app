@@ -96,7 +96,7 @@ class _$AppDatabase extends AppDatabase {
       },
       onCreate: (database, version) async {
         await database.execute(
-            'CREATE TABLE IF NOT EXISTS `Quiz` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `title` TEXT NOT NULL, `description` TEXT NOT NULL, `numOfQuestions` INTEGER NOT NULL, `date` TEXT NOT NULL, `questions` TEXT NOT NULL, `timeLimit` INTEGER)');
+            'CREATE TABLE IF NOT EXISTS `Quiz` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `title` TEXT NOT NULL, `description` TEXT NOT NULL, `numOfQuestions` INTEGER NOT NULL, `date` TEXT NOT NULL, `questions` TEXT NOT NULL, `timeLimit` INTEGER, `userId` TEXT, `isPublic` INTEGER NOT NULL, `username` TEXT)');
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `QuizAttempt` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `title` TEXT NOT NULL, `date` TEXT NOT NULL, `score` INTEGER NOT NULL, `totalQuestions` INTEGER NOT NULL, `timeTaken` INTEGER NOT NULL, `results` TEXT NOT NULL)');
 
@@ -127,7 +127,10 @@ class _$QuizDao extends QuizDao {
                   'numOfQuestions': item.numOfQuestions,
                   'date': item.date,
                   'questions': _questionListConverter.encode(item.questions),
-                  'timeLimit': item.timeLimit
+                  'timeLimit': item.timeLimit,
+                  'userId': item.userId,
+                  'isPublic': item.isPublic ? 1 : 0,
+                  'username': item.username
                 }),
         _quizAttemptInsertionAdapter = InsertionAdapter(
             database,
@@ -163,7 +166,10 @@ class _$QuizDao extends QuizDao {
             date: row['date'] as String,
             questions:
                 _questionListConverter.decode(row['questions'] as String),
-            timeLimit: row['timeLimit'] as int?));
+            timeLimit: row['timeLimit'] as int?,
+            userId: row['userId'] as String?,
+            isPublic: (row['isPublic'] as int) != 0,
+            username: row['username'] as String?));
   }
 
   @override

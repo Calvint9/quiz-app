@@ -9,16 +9,25 @@ import 'package:quiz/take_quiz_view.dart';
 import 'package:quiz/models/quiz.dart';
 import 'package:quiz/models/quiz_attempt.dart';
 import 'package:quiz/database/quiz_dao.dart';
+import 'package:quiz/services/user_service.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'widget_test.mocks.dart';
 import 'dart:math';
 
-@GenerateMocks([QuizDao, Random])
+@GenerateMocks([QuizDao, Random, UserService])
 void main() {
+  late MockUserService mockUserService;
+  setUp(() {
+    mockUserService = MockUserService();
+    when(mockUserService.currentUser).thenReturn(null);
+  });
+
   testWidgets('When I enter two questions in quiz view, those questions should be inserted'
     'into the database after pressing submit question', (WidgetTester tester) async {
     // Arrange
     final mockDao = MockQuizDao();
-    await tester.pumpWidget(MaterialApp(home: NewQuizView(quizDao: mockDao, onQuizCreated: () {})));
+    await tester.pumpWidget(MaterialApp(home: NewQuizView(quizDao: mockDao, userService: mockUserService, onQuizCreated: () {})));
     // Act
     await tester.enterText(find.widgetWithText(TextFormField, 'Title'), 'Test Title 1');
     await tester.enterText(find.widgetWithText(TextFormField, 'Description'), 'Test Description 1');
@@ -52,7 +61,7 @@ void main() {
         numOfQuestions: 0, date: DateTime.now().toString(), questions: [])];
     when(mockDao.findAllQuizzes()).thenAnswer((_) async => quizzes);
     // Act
-    await tester.pumpWidget(MaterialApp(home: QuizListView(title: 'Quizzer', quizDao: mockDao)));
+    await tester.pumpWidget(MaterialApp(home: QuizListView(title: 'Quizzer', quizDao: mockDao, userService: mockUserService)));
     await tester.pumpAndSettle();
     // Assert
     expect(find.text('Title: Test Title 1'), findsOneWidget);
@@ -65,7 +74,7 @@ void main() {
     final mockDao = MockQuizDao();
     when(mockDao.findAllQuizzes()).thenAnswer((_) async => []);
     // Act
-    await tester.pumpWidget(MaterialApp(home: QuizListView(title: 'Quizzer', quizDao: mockDao)));
+    await tester.pumpWidget(MaterialApp(home: QuizListView(title: 'Quizzer', quizDao: mockDao, userService: mockUserService,)));
     await tester.pumpAndSettle();
     // Assert
     expect(find.text('No quizzes'), findsOneWidget);
@@ -84,7 +93,7 @@ void main() {
         Question(question: 'Question 2?', answer: 'a2', incorrectAnswers: ['w4', 'w5', 'w6'])
       ]);
     // Act
-    await tester.pumpWidget(MaterialApp(home: TakeQuizView(quiz: quiz, quizDao: mockDao, random: mockRandom)));
+    await tester.pumpWidget(MaterialApp(home: TakeQuizView(quiz: quiz, quizDao: mockDao, userService: mockUserService, random: mockRandom)));
     await tester.pumpAndSettle();
     // Assert
     final firstQuestion = find.byType(Card).first;
@@ -99,7 +108,7 @@ void main() {
       numOfQuestions: 1, date: DateTime.now().toString(), questions: [
         Question(question: 'Question 1?', answer: 'a', incorrectAnswers: ['w1', 'w2', 'w3'])
       ]);
-    await tester.pumpWidget(MaterialApp(home: TakeQuizView(quiz: quiz, quizDao: mockDao)));
+    await tester.pumpWidget(MaterialApp(home: TakeQuizView(quiz: quiz, quizDao: mockDao, userService: mockUserService)));
     // Act
     await tester.tap(find.text('a'));
     await tester.tap(find.text('Submit Quiz'));
@@ -117,7 +126,7 @@ void main() {
           Question(question: 'Question 1?', answer: 'a1', incorrectAnswers: ['w1', 'w2', 'w3']),
           Question(question: 'Question 2?', answer: 'a2', incorrectAnswers: ['w4', 'w5', 'w6'])
         ]);
-    await tester.pumpWidget(MaterialApp(home: TakeQuizView(quiz: quiz, quizDao: mockDao)));
+    await tester.pumpWidget(MaterialApp(home: TakeQuizView(quiz: quiz, quizDao: mockDao, userService: mockUserService)));
     // Act
     await tester.tap(find.text('a1'));
     await tester.tap(find.text('w5'));
@@ -132,6 +141,8 @@ void main() {
       'both attempts should be visible', (WidgetTester tester) async {
     // Arrange
     final mockDao = MockQuizDao();
+    final fakeFirestore = FakeFirebaseFirestore();
+    await fakeFirestore.collection('quizzes').get();
     final quiz = Quiz(title: 'Test Title 1', description: 'Test Description 1',
       numOfQuestions: 1, date: DateTime.now().toString(), questions: [
         Question(question: 'Question 1?', answer: 'a1', incorrectAnswers: ['w1', 'w2', 'w3'])
@@ -144,7 +155,7 @@ void main() {
     ];
     when(mockDao.findAllQuizzes()).thenAnswer((_) async => [quiz]);
     when(mockDao.findAttemptsByQuizTitle('Test Title 1')).thenAnswer((_) async => attempts);
-    await tester.pumpWidget(MaterialApp(home: HistoryView(quizDao: mockDao)));
+    await tester.pumpWidget(MaterialApp(home: HistoryView(quizDao: mockDao, firestore: fakeFirestore)));
     await tester.pumpAndSettle();
     // Act
     await tester.tap(find.text('Title: Test Title 1'));

@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:quiz/models/quiz.dart';
 import 'package:quiz/bottom_nav_bar.dart';
 import 'package:quiz/database/quiz_dao.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:quiz/services/user_service.dart';
 
 class NewQuizView extends StatefulWidget {
   final QuizDao quizDao;
+  final UserService userService;
   final VoidCallback onQuizCreated;
-  const NewQuizView({super.key, required this.quizDao, required this.onQuizCreated});
+  const NewQuizView({super.key, required this.quizDao, required this.userService, required this.onQuizCreated});
 
   @override
   State<NewQuizView> createState() => _NewQuizViewState();
@@ -17,6 +20,7 @@ class _NewQuizViewState extends State<NewQuizView> {
   String description = '';
   String timeLimit = '';
   List<Question> questions = [];
+  bool isPublic = false;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -113,16 +117,23 @@ class _NewQuizViewState extends State<NewQuizView> {
                   }
                 }
 
+                final currentUser = widget.userService.currentUser;
                 final createdQuiz = Quiz(
                   title: title,
                   description: description,
                   numOfQuestions: questions.length,
-                  date: DateTime.now().toString(),
+                  date: DateTime.now().toIso8601String(),
                   questions: questions,
-                  timeLimit: timeLimitInt
+                  timeLimit: timeLimitInt,
+                  isPublic: isPublic,
+                  userId: isPublic ? currentUser?.uid: null,
+                  username: isPublic ? (currentUser?.displayName?? 'Anonymous') : null
                 );
-                await widget.quizDao.insertQuiz(createdQuiz);
-
+                if(isPublic && currentUser != null){
+                  await FirebaseFirestore.instance.collection('quizzes').add(createdQuiz.toFirestore());
+                } else {
+                  await widget.quizDao.insertQuiz(createdQuiz);
+                }
                 Navigator.pop(context);
                 widget.onQuizCreated();
               },
@@ -136,6 +147,7 @@ class _NewQuizViewState extends State<NewQuizView> {
 
   @override
   Widget build(BuildContext context) {
+    final isLoggedIn = widget.userService.currentUser != null;
     return Scaffold(
       appBar: AppBar(
           title: Text('Create New Quiz'),
@@ -152,6 +164,20 @@ class _NewQuizViewState extends State<NewQuizView> {
                 onChanged: (x) => description = x, validator: validateNotEmpty),
               TextFormField(decoration: InputDecoration(labelText: 'Time Limit (Minutes) (Optional)'),
                 onChanged: (x) => timeLimit = x),
+              if (isLoggedIn)
+                Row(
+                  children: [
+                    const Text('Make Public'),
+                    Switch(
+                      value: isPublic,
+                      onChanged: (bool value) {
+                        setState(() {
+                          isPublic = value;
+                        });
+                      },
+                    ),
+                  ],
+                ),
               ElevatedButton(
                 onPressed:() {
                   if (_formKey.currentState!.validate()){

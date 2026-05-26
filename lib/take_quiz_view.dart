@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quiz/models/quiz.dart';
-import 'package:quiz/bottom_nav_bar.dart';
 import 'package:quiz/models/quiz_attempt.dart';
 import 'package:quiz/database/quiz_dao.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:quiz/services/user_service.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -11,8 +12,8 @@ class TakeQuizView extends StatefulWidget {
   final Quiz quiz;
   final QuizDao quizDao;
   final Random? random;
-
-  const TakeQuizView({super.key, required this.quiz, required this.quizDao, this.random});
+  final UserService userService;
+  const TakeQuizView({super.key, required this.quiz, required this.quizDao, this.random, required this.userService});
 
   @override
   State<TakeQuizView> createState() => _TakeQuizViewState();
@@ -27,6 +28,8 @@ class _TakeQuizViewState extends State<TakeQuizView> {
   Timer? _timer;
   int? _secondsRemaining;
   late DateTime startTime;
+  late double rating;
+  bool ratingSubmitted = false;
 
   void _startTimer() {
     _timer = Timer.periodic(Duration(seconds: 1), (timer) {
@@ -44,6 +47,7 @@ class _TakeQuizViewState extends State<TakeQuizView> {
   @override
   void initState() {
     super.initState();
+    rating = 3.0;
     final randomize = widget.random ?? Random();
     shuffleQuestions = List.from(widget.quiz.questions);
     shuffleQuestions.shuffle(randomize);
@@ -90,10 +94,11 @@ class _TakeQuizViewState extends State<TakeQuizView> {
       title: widget.quiz.title,
       score: numOfCorrect,
       totalQuestions: shuffleQuestions.length,
-      date: DateTime.now().toString(),
+      date: DateTime.now().toIso8601String(),
       timeTaken: timeTaken,
       results: results
     );
+
     await widget.quizDao.insertAttempt(attempt);
 
     setState(() {
@@ -112,6 +117,22 @@ class _TakeQuizViewState extends State<TakeQuizView> {
     return '$mins:$secString';
   }
 
+  void _submitStats(BuildContext context) async {
+    if (widget.quiz.firestoreId == null) return;
+    setState(() { ratingSubmitted = true; });
+    await FirebaseFirestore.instance.collection('attempts').add({
+      'quizId': widget.quiz.firestoreId,
+      'quizCreatorId': widget.quiz.userId,
+      'userId': widget.userService.currentUser?.uid ?? 'anonymous',
+      'score': finalScore,
+      'totalQuestions': shuffleQuestions.length,
+      'rating': rating,
+    });
+    if (context.mounted) {
+      context.go('/');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (finished){
@@ -126,16 +147,24 @@ class _TakeQuizViewState extends State<TakeQuizView> {
             children: [
               Text('Number of Correct Answers: $finalScore'),
               Text('Percentage: $percentage%'),
-              ElevatedButton(
-                onPressed: () {
-                  context.go('/');
-                },
-                child: Text('Home')
-              )
+              if (widget.quiz.isPublic && !ratingSubmitted) ...[
+                Text('Rate Quiz: ${rating.toInt()}'),
+                Slider(
+                  value: rating,
+                  min: 1,
+                  max: 5,
+                  divisions: 4,
+                  onChanged: (val) => setState(() => rating = val),
+                ),
+                ElevatedButton(onPressed: () => _submitStats(context),
+                    child: Text('Submit Rating')),
+              ] else ...[
+                ElevatedButton(onPressed: () => context.go('/'),
+                    child: Text('Home'))
+              ],
             ]
           )
         ),
-        bottomNavigationBar: BottomNavBar(currentIndex: 0)
       );
     }
     return Scaffold(
